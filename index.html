@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wipro Infotech Pvt Ltd - Employee Medical Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#4f46e5',
+                            600: '#3730a3',
+                            700: '#312e81',
+                            800: '#1e1b4b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Print specific styles so only the receipt prints cleanly */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-receipt, #printable-receipt * {
+                visibility: visible;
+            }
+            #printable-receipt {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Corporate Header -->
+    <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-md sticky top-0 z-30 border-b border-indigo-900/50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <!-- Branding -->
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+                        <i data-lucide="shield-plus" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Wipro Infotech Pvt Ltd</h1>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                                Employee Medical Portal
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">Human Resources &amp; Occupational Health Compliance</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex bg-slate-800/80 p-1 rounded-xl border border-slate-700/70 self-start sm:self-auto">
+                    <button id="tab-upload" onclick="switchTab('upload')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">
+                        <i data-lucide="file-up" class="w-4 h-4"></i>
+                        <span>Submit Certificate</span>
+                    </button>
+                    <button id="tab-history" onclick="switchTab('history')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <span>Submission History</span>
+                        <span id="history-badge" class="ml-1 px-1.5 py-0.2 text-xs rounded-full bg-slate-700 text-slate-200">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- VIEW 1: UPLOAD & SUBMISSION PORTAL -->
+        <div id="view-upload" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Column: Employee Profile / Verification Card (4 cols on desktop) -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <!-- Top Banner -->
+                    <div class="h-20 bg-gradient-to-r from-indigo-900 to-slate-800 relative">
+                        <div class="absolute -bottom-8 left-6">
+                            <div class="w-16 h-16 rounded-2xl bg-white p-1 shadow-md">
+                                <div class="w-full h-full rounded-xl bg-indigo-100 text-indigo-800 flex items-center justify-center font-bold text-xl">
+                                    CM
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute top-3 right-3">
+                            <span id="profile-status-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-100 border border-emerald-400/30 backdrop-blur-sm">
+                                <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-300"></i>
+                                Verified Profile
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Profile Details Body -->
+                    <div class="pt-11 pb-6 px-6">
+                        <div class="flex items-start justify-between gap-2 mb-4">
+                            <div>
+                                <h2 id="display-emp-name" class="text-lg font-bold text-slate-900">Charushila Mali</h2>
+                                <p id="display-employer-name" class="text-xs font-medium text-indigo-600 uppercase tracking-wider mt-0.5">Wipro Infotech Pvt Ltd</p>
+                            </div>
+                            <button type="button" id="toggle-edit-profile-btn" onclick="toggleProfileEdit()" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Edit Employee Details">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Read-Only View -->
+                        <div id="profile-readonly-view" class="space-y-3.5 pt-3 border-t border-slate-100 text-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5">
+                                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-500">Employer Organization</p>
+                                    <p id="ro-employer" class="font-medium text-slate-800">Wipro Infotech Pvt Ltd</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-3">
+                                <div class="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5">
+                                    <i data-lucide="user" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-500">Employee Full Name</p>
+                                    <p id="ro-name" class="font-medium text-slate-800">Charushila Mali</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-3">
+                                <div class="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5">
+                                    <i data-lucide="phone" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-500">Registered Mobile Number</p>
+                                    <p id="ro-mobile" class="font-medium text-slate-800">+91 7276569739</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-3">
+                                <div class="p-2 rounded-lg bg-slate-100 text-slate-600 shrink-0 mt-0.5">
+                                    <i data-lucide="mail" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs text-slate-500">Corporate / Personal Email</p>
+                                    <p id="ro-email" class="font-medium text-slate-800 break-all">malicharushila108@gmail.com</p>
+                                </div>
+                            </div>
+
+                            <!-- Confirmation Checkbox -->
+                            <div class="pt-3 mt-3 border-t border-slate-100">
+                                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input type="checkbox" id="confirm-profile-checkbox" checked class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-xs text-slate-600 leading-relaxed">
+                                        I confirm that the above employee credentials are accurate for HR medical leave verification.
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Editable View (Hidden by default) -->
+                        <div id="profile-edit-view" class="hidden space-y-3 pt-3 border-t border-slate-100 text-sm">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Employer Name</label>
+                                <input type="text" id="edit-employer" value="Wipro Infotech Pvt Ltd" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Employee Name</label>
+                                <input type="text" id="edit-name" value="Charushila Mali" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Mobile Number</label>
+                                <input type="tel" id="edit-mobile" value="+91 7276569739" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Email ID</label>
+                                <input type="email" id="edit-email" value="malicharushila108@gmail.com" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                            </div>
+                            <div class="flex items-center gap-2 pt-2">
+                                <button type="button" onclick="saveProfileEdit()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 px-3 rounded-lg text-xs transition-colors">
+                                    Save Changes
+                                </button>
+                                <button type="button" onclick="cancelProfileEdit()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 px-3 rounded-lg text-xs transition-colors">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HR Guidelines Card -->
+                <div class="bg-indigo-950 text-indigo-100 rounded-2xl p-5 shadow-sm border border-indigo-900">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <i data-lucide="info" class="w-5 h-5 text-cyan-400 shrink-0"></i>
+                        <h3 class="font-semibold text-sm text-white">Submission Guidelines</h3>
+                    </div>
+                    <ul class="space-y-2 text-xs text-indigo-200/90 leading-relaxed list-disc pl-4">
+                        <li>Certificates must clearly display the registered medical practitioner's signature, stamp, and registration number.</li>
+                        <li>Supported formats: <strong>PDF, JPG, or PNG</strong> up to <strong>10 MB</strong>.</li>
+                        <li>An instant acknowledgement receipt with a tracking ID will be generated upon submission.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right Column: Medical Leave Form & File Upload (8 cols on desktop) -->
+            <div class="lg:col-span-8">
+                
+                <!-- SUBMISSION FORM CARD -->
+                <div id="form-container" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+                    <div class="border-b border-slate-100 pb-5 mb-6">
+                        <h2 class="text-xl font-bold text-slate-900">Medical Certificate Submission</h2>
+                        <p class="text-sm text-slate-500 mt-1">Provide your medical leave duration and attach your authorized medical document.</p>
+                    </div>
+
+                    <form id="medical-form" onsubmit="handleFormSubmit(event)" class="space-y-6" novalidate>
+                        
+                        <!-- Date Range & Auto-Calculator -->
+                        <div class="bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200/70">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+                                <div class="sm:col-span-4">
+                                    <label for="start-date" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        Start Date <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="date" id="start-date" required onchange="calculateDuration()" class="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                </div>
+
+                                <div class="sm:col-span-4">
+                                    <label for="end-date" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                                        End Date <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input type="date" id="end-date" required onchange="calculateDuration()" class="w-full px-3.5 py-2.5 bg-white rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                </div>
+
+                                <div class="sm:col-span-4">
+                                    <div class="bg-white px-4 py-2.5 rounded-xl border border-indigo-200 flex items-center justify-between">
+                                        <span class="text-xs font-medium text-slate-500">Total Duration:</span>
+                                        <span id="total-days-display" class="text-sm font-bold text-indigo-700">0 Days</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p id="date-error-msg" class="hidden text-xs text-rose-600 mt-2 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                                <span>End date cannot be earlier than the start date.</span>
+                            </p>
+                        </div>
+
+                        <!-- Doctor / Hospital Details (Optional) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="doctor-name" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Doctor / Hospital Name <span class="text-slate-400 font-normal">(Optional)</span>
+                                </label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                                    </div>
+                                    <input type="text" id="doctor-name" placeholder="e.g., Dr. A. Sharma / Ruby Hall Clinic" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="reg-number" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                    Medical Reg. Number <span class="text-slate-400 font-normal">(Optional)</span>
+                                </label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <i data-lucide="file-badge" class="w-4 h-4"></i>
+                                    </div>
+                                    <input type="text" id="reg-number" placeholder="e.g., MMC-2018-45892" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Drag-and-Drop File Upload Zone -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">
+                                Upload Medical Certificate <span class="text-rose-500">*</span>
+                            </label>
+
+                            <!-- Dropzone Container -->
+                            <div id="drop-zone" class="relative border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/30 rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer group">
+                                <input type="file" id="certificate-file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(event)">
+                                
+                                <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition-transform">
+                                    <i data-lucide="cloud-upload" class="w-6 h-6"></i>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-800">
+                                    <span class="text-indigo-600 underline decoration-indigo-300 underline-offset-2">Click to upload</span> or drag and drop your file here
+                                </p>
+                                <p class="text-xs text-slate-500 mt-1.5">
+                                    Accepted formats: PDF, JPG, PNG (Maximum file size: 10 MB)
+                                </p>
+                            </div>
+
+                            <!-- File Preview Card (Hidden until file selected) -->
+                            <div id="file-preview-card" class="hidden mt-3 p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 flex items-center justify-between gap-4">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <!-- Thumbnail or PDF Icon -->
+                                    <div id="preview-thumbnail-box" class="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                                        <i data-lucide="file-text" class="w-6 h-6 text-indigo-600"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p id="preview-file-name" class="text-sm font-semibold text-slate-900 truncate">certificate.pdf</p>
+                                        <div class="flex items-center gap-2 mt-0.5">
+                                            <span id="preview-file-size" class="text-xs text-slate-500">1.2 MB</span>
+                                            <span class="text-slate-300">•</span>
+                                            <span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Ready for upload
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="removeSelectedFile()" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0" title="Remove file">
+                                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Additional Remarks -->
+                        <div>
+                            <label for="remarks" class="block text-sm font-medium text-slate-700 mb-1.5">
+                                Additional Remarks / Notes <span class="text-slate-400 font-normal">(Optional)</span>
+                            </label>
+                            <textarea id="remarks" rows="3" placeholder="Any relevant details for HR or your reporting manager..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"></textarea>
+                        </div>
+
+                        <!-- Simulated Progress Bar (Hidden until submitting) -->
+                        <div id="upload-progress-container" class="hidden space-y-2 pt-2">
+                            <div class="flex justify-between text-xs font-medium">
+                                <span class="text-indigo-700 flex items-center gap-1.5">
+                                    <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                                    Encrypting &amp; uploading certificate to Wipro HR Vault...
+                                </span>
+                                <span id="upload-progress-percent" class="text-slate-700">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div id="upload-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button Row -->
+                        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
+                                256-bit SSL Encrypted HR Transmission
+                            </p>
+                            <button type="submit" id="submit-btn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold px-6 py-3 rounded-xl shadow-sm shadow-indigo-600/20 transition-all cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Upload Medical Certificate</span>
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+
+                <!-- ACKNOWLEDGEMENT / RECEIPT CARD (Hidden until submitted) -->
+                <div id="receipt-container" class="hidden space-y-6">
+                    <div id="printable-receipt" class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+                        <!-- Receipt Header -->
+                        <div class="bg-emerald-600 text-white px-6 py-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center shrink-0">
+                                    <i data-lucide="check-circle" class="w-7 h-7 text-white"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-xl font-bold tracking-tight">Submission Acknowledged</h2>
+                                    <p class="text-emerald-100 text-sm">Wipro Infotech Pvt Ltd • HR Medical Compliance</p>
+                                </div>
+                            </div>
+                            <div class="bg-emerald-700/60 px-4 py-2 rounded-xl border border-emerald-400/30 text-left sm:text-right">
+                                <p class="text-[11px] uppercase tracking-wider text-emerald-200">Reference ID</p>
+                                <p id="receipt-ref-id" class="text-base font-mono font-bold text-white">WIP-MED-2026-0000</p>
+                            </div>
+                        </div>
+
+                        <!-- Receipt Body -->
+                        <div class="p-6 sm:p-8 space-y-6">
+                            <!-- Timestamp & Status Bar -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 text-xs text-slate-500">
+                                <span>Submitted on: <strong id="receipt-timestamp" class="text-slate-800">15 Dec 2026, 10:02 AM</strong></span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Pending HR Verification
+                                </span>
+                            </div>
+
+                            <!-- Two Column Summary Grid -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <!-- Employee Details -->
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 space-y-2.5">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Employee Information</h3>
+                                    <div>
+                                        <p class="text-xs text-slate-500">Employee Name</p>
+                                        <p id="rec-emp-name" class="text-sm font-semibold text-slate-900">Charushila Mali</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-500">Employer</p>
+                                        <p id="rec-employer" class="text-sm font-medium text-slate-800">Wipro Infotech Pvt Ltd</p>
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-2 pt-1">
+                                        <div>
+                                            <p class="text-xs text-slate-500">Mobile &amp; Email</p>
+                                            <p id="rec-contact" class="text-xs font-medium text-slate-700">+91 7276569739 • malicharushila108@gmail.com</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Leave & Document Details -->
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 space-y-2.5">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Medical Leave Summary</h3>
+                                    <div>
+                                        <p class="text-xs text-slate-500">Document Type</p>
+                                        <p id="rec-leave-type" class="text-sm font-semibold text-indigo-700">Medical Certificate</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-500">Leave Period &amp; Duration</p>
+                                        <p id="rec-dates" class="text-sm font-medium text-slate-800">15 Dec 2026 to 17 Dec 2026 (3 Days)</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-500">Attached Document</p>
+                                        <p id="rec-file" class="text-xs font-medium text-slate-700 truncate">medical_cert.pdf (1.4 MB)</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Optional Doctor & Remarks Section -->
+                            <div id="rec-extra-box" class="bg-indigo-50/40 p-4 rounded-xl border border-indigo-100 text-xs space-y-1.5">
+                                <p id="rec-doctor-line" class="text-slate-700"><strong class="text-slate-900">Medical Practitioner:</strong> Not Specified</p>
+                                <p id="rec-remarks-line" class="text-slate-700"><strong class="text-slate-900">Remarks:</strong> None</p>
+                            </div>
+
+                            <!-- Action Buttons (Hidden when printing) -->
+                            <div class="no-print pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <button type="button" onclick="resetForNewSubmission()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition-colors">
+                                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                    <span>Upload Another Certificate</span>
+                                </button>
+
+                                <div class="w-full sm:w-auto flex items-center gap-3">
+                                    <button type="button" onclick="copyReferenceId()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium text-sm transition-colors">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                        <span>Copy ID</span>
+                                    </button>
+                                    <button type="button" onclick="window.print()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm shadow-sm transition-colors">
+                                        <i data-lucide="printer" class="w-4 h-4"></i>
+                                        <span>Print / Download Acknowledgement</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- VIEW 2: SUBMISSION HISTORY TAB -->
+        <div id="view-history" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Session Submission History</h2>
+                        <p class="text-sm text-slate-500 mt-1">Medical certificates uploaded by <strong class="text-slate-700">Charushila Mali</strong> during this session.</p>
+                    </div>
+                    <button onclick="switchTab('upload')" class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New Submission</span>
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="history-empty-state" class="py-12 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="folder-open" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-base font-semibold text-slate-800">No medical certificates uploaded yet</h3>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+                        Once you submit a medical certificate, its tracking reference ID and details will appear here for quick access.
+                    </p>
+                </div>
+
+                <!-- History List Table / Cards -->
+                <div id="history-list-container" class="hidden divide-y divide-slate-100">
+                    <!-- Dynamically populated via JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 mt-auto no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; 2026 Wipro Infotech Pvt Ltd. All rights reserved.</p>
+            <p>Confidential Employee Health &amp; Leave Management System</p>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // --- State Management ---
+        const employeeState = {
+            employer: "Wipro Infotech Pvt Ltd",
+            name: "Charushila Mali",
+            mobile: "+91 7276569739",
+            email: "malicharushila108@gmail.com"
+        };
+
+        let selectedFile = null;
+        let submissionHistory = [];
+        let lastGeneratedRefId = "";
+
+        // --- Initialization ---
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            setupDragAndDrop();
+            
+            // Set default start/end date to today for convenience
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('start-date').value = today;
+            document.getElementById('end-date').value = today;
+            calculateDuration();
+        });
+
+        // --- Toast Notification Helper (Replaces alert()) ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                error: 'bg-rose-900 text-white border-rose-700',
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            
+            const icons = {
+                error: 'alert-circle',
+                success: 'check-circle-2',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- Tab Navigation ---
+        function switchTab(tabName) {
+            const uploadView = document.getElementById('view-upload');
+            const historyView = document.getElementById('view-history');
+            const tabUploadBtn = document.getElementById('tab-upload');
+            const tabHistoryBtn = document.getElementById('tab-history');
+
+            if (tabName === 'upload') {
+                uploadView.classList.remove('hidden');
+                historyView.classList.add('hidden');
+                tabUploadBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm";
+                tabHistoryBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white";
+            } else {
+                uploadView.classList.add('hidden');
+                historyView.classList.remove('hidden');
+                tabHistoryBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm";
+                tabUploadBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white";
+                renderHistory();
+            }
+        }
+
+        // --- Profile Edit Toggle ---
+        function toggleProfileEdit() {
+            const roView = document.getElementById('profile-readonly-view');
+            const editView = document.getElementById('profile-edit-view');
+            const editBtn = document.getElementById('toggle-edit-profile-btn');
+
+            if (editView.classList.contains('hidden')) {
+                document.getElementById('edit-employer').value = employeeState.employer;
+                document.getElementById('edit-name').value = employeeState.name;
+                document.getElementById('edit-mobile').value = employeeState.mobile;
+                document.getElementById('edit-email').value = employeeState.email;
+                
+                roView.classList.add('hidden');
+                editView.classList.remove('hidden');
+                editBtn.classList.add('hidden');
+            }
+        }
+
+        function cancelProfileEdit() {
+            document.getElementById('profile-readonly-view').classList.remove('hidden');
+            document.getElementById('profile-edit-view').classList.add('hidden');
+            document.getElementById('toggle-edit-profile-btn').classList.remove('hidden');
+        }
+
+        function saveProfileEdit() {
+            const newEmployer = document.getElementById('edit-employer').value.trim();
+            const newName = document.getElementById('edit-name').value.trim();
+            const newMobile = document.getElementById('edit-mobile').value.trim();
+            const newEmail = document.getElementById('edit-email').value.trim();
+
+            if (!newEmployer || !newName || !newMobile || !newEmail) {
+                showToast("All employee profile fields are required.", "error");
+                return;
+            }
+
+            employeeState.employer = newEmployer;
+            employeeState.name = newName;
+            employeeState.mobile = newMobile;
+            employeeState.email = newEmail;
+
+            // Update UI
+            document.getElementById('display-emp-name').textContent = newName;
+            document.getElementById('display-employer-name').textContent = newEmployer;
+            document.getElementById('ro-employer').textContent = newEmployer;
+            document.getElementById('ro-name').textContent = newName;
+            document.getElementById('ro-mobile').textContent = newMobile;
+            document.getElementById('ro-email').textContent = newEmail;
+
+            cancelProfileEdit();
+            showToast("Employee details updated.", "success");
+        }
+
+        // --- Leave Duration Calculator ---
+        function calculateDuration() {
+            const startInput = document.getElementById('start-date').value;
+            const endInput = document.getElementById('end-date').value;
+            const display = document.getElementById('total-days-display');
+            const errorMsg = document.getElementById('date-error-msg');
+
+            if (!startInput || !endInput) {
+                display.textContent = "0 Days";
+                errorMsg.classList.add('hidden');
+                return 0;
+            }
+
+            const start = new Date(startInput);
+            const end = new Date(endInput);
+
+            if (end < start) {
+                display.textContent = "Invalid";
+                display.classList.replace('text-indigo-700', 'text-rose-600');
+                errorMsg.classList.remove('hidden');
+                return -1;
+            } else {
+                errorMsg.classList.add('hidden');
+                display.classList.replace('text-rose-600', 'text-indigo-700');
+                const diffTime = Math.abs(end - start);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                display.textContent = `${diffDays} ${diffDays === 1 ? 'Day' : 'Days'}`;
+                return diffDays;
+            }
+        }
+
+        // --- Drag & Drop and File Validation ---
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('certificate-file');
+
+            dropZone.addEventListener('click', () => fileInput.click());
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('border-indigo-600', 'bg-indigo-50/60');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('border-indigo-600', 'bg-indigo-50/60');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt.files && dt.files.length > 0) {
+                    processFile(dt.files[0]);
+                }
+            }, false);
+        }
+
+        function handleFileSelect(event) {
+            if (event.target.files && event.target.files.length > 0) {
+                processFile(event.target.files[0]);
+            }
+        }
+
+        function processFile(file) {
+            const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'];
+            const maxSizeBytes = 10 * 1024 * 1024; // 10 MB
+
+            if (!allowedTypes.includes(file.type)) {
+                showToast("Invalid format. Please upload a PDF, JPG, or PNG file.", "error");
+                return;
+            }
+
+            if (file.size > maxSizeBytes) {
+                showToast("File exceeds the 10 MB limit. Please upload a smaller document.", "error");
+                return;
+            }
+
+            selectedFile = file;
+
+            // Update Preview Card
+            const previewCard = document.getElementById('file-preview-card');
+            const thumbBox = document.getElementById('preview-thumbnail-box');
+            const nameEl = document.getElementById('preview-file-name');
+            const sizeEl = document.getElementById('preview-file-size');
+
+            nameEl.textContent = file.name;
+            sizeEl.textContent = formatFileSize(file.size);
+
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    thumbBox.innerHTML = `<img src="${e.target.result}" alt="Certificate Preview" class="w-full h-full object-cover">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                thumbBox.innerHTML = `<i data-lucide="file-text" class="w-6 h-6 text-rose-600"></i>`;
+                lucide.createIcons();
+            }
+
+            previewCard.classList.remove('hidden');
+            showToast("Medical certificate attached.", "success");
+        }
+
+        function removeSelectedFile() {
+            selectedFile = null;
+            document.getElementById('certificate-file').value = "";
+            document.getElementById('file-preview-card').classList.add('hidden');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatDisplayDate(dateStr) {
+            const options = { day: '2-digit', month: 'short', year: 'numeric' };
+            return new Date(dateStr).toLocaleDateString('en-IN', options);
+        }
+
+        // --- Form Submission & Receipt Generation ---
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            // Validate profile confirmation
+            if (!document.getElementById('confirm-profile-checkbox').checked) {
+                showToast("Please confirm your employee details in the profile card.", "error");
+                return;
+            }
+
+            // Validate dates
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            const duration = calculateDuration();
+
+            if (!startDate || !endDate || duration <= 0) {
+                showToast("Please enter a valid start and end date.", "error");
+                return;
+            }
+
+            // Validate file
+            if (!selectedFile) {
+                showToast("Please attach your medical certificate file (PDF, JPG, or PNG).", "error");
+                return;
+            }
+
+            // Gather form values
+            const leaveType = "Medical Certificate";
+            const doctorName = document.getElementById('doctor-name').value.trim();
+            const regNumber = document.getElementById('reg-number').value.trim();
+            const remarks = document.getElementById('remarks').value.trim();
+
+            // Disable submit button & run simulated upload progress
+            const submitBtn = document.getElementById('submit-btn');
+            const progressContainer = document.getElementById('upload-progress-container');
+            const progressBar = document.getElementById('upload-progress-bar');
+            const progressPercent = document.getElementById('upload-progress-percent');
+
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            progressContainer.classList.remove('hidden');
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 25) + 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    progressBar.style.width = '100%';
+                    progressPercent.textContent = '100%';
+                    clearInterval(interval);
+
+                    setTimeout(() => {
+                        finalizeSubmission({
+                            leaveType,
+                            startDate,
+                            endDate,
+                            duration,
+                            doctorName,
+                            regNumber,
+                            remarks,
+                            fileName: selectedFile.name,
+                            fileSize: formatFileSize(selectedFile.size)
+                        });
+                    }, 300);
+                } else {
+                    progressBar.style.width = `${progress}%`;
+                    progressPercent.textContent = `${progress}%`;
+                }
+            }, 180);
+        }
+
+        function finalizeSubmission(data) {
+            // Generate Unique Reference ID
+            const randomDigits = Math.floor(1000 + Math.random() * 9000);
+            const refId = `WIP-MED-2026-${randomDigits}`;
+            lastGeneratedRefId = refId;
+
+            const now = new Date();
+            const timestamp = now.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+
+            // Save to session history
+            const record = {
+                refId,
+                timestamp,
+                employee: { ...employeeState },
+                ...data
+            };
+            submissionHistory.unshift(record);
+            document.getElementById('history-badge').textContent = submissionHistory.length;
+
+            // Populate Receipt View
+            document.getElementById('receipt-ref-id').textContent = refId;
+            document.getElementById('receipt-timestamp').textContent = timestamp;
+            document.getElementById('rec-emp-name').textContent = employeeState.name;
+            document.getElementById('rec-employer').textContent = employeeState.employer;
+            document.getElementById('rec-contact').textContent = `${employeeState.mobile} • ${employeeState.email}`;
+            document.getElementById('rec-leave-type').textContent = data.leaveType;
+            document.getElementById('rec-dates').textContent = `${formatDisplayDate(data.startDate)} to ${formatDisplayDate(data.endDate)} (${data.duration} ${data.duration === 1 ? 'Day' : 'Days'})`;
+            document.getElementById('rec-file').textContent = `${data.fileName} (${data.fileSize})`;
+
+            const doctorStr = data.doctorName 
+                ? `${data.doctorName}${data.regNumber ? ` (Reg: ${data.regNumber})` : ''}`
+                : (data.regNumber ? `Reg: ${data.regNumber}` : 'Not Specified');
+            
+            document.getElementById('rec-doctor-line').innerHTML = `<strong class="text-slate-900">Medical Practitioner:</strong> ${doctorStr}`;
+            document.getElementById('rec-remarks-line').innerHTML = `<strong class="text-slate-900">Remarks:</strong> ${data.remarks || 'None'}`;
+
+            // Reset progress & toggle views
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+            document.getElementById('upload-progress-container').classList.add('hidden');
+            document.getElementById('upload-progress-bar').style.width = '0%';
+
+            document.getElementById('form-container').classList.add('hidden');
+            document.getElementById('receipt-container').classList.remove('hidden');
+            
+            lucide.createIcons();
+            showToast(`Certificate submitted! Reference ID: ${refId}`, "success");
+        }
+
+        function resetForNewSubmission() {
+            document.getElementById('medical-form').reset();
+            removeSelectedFile();
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('start-date').value = today;
+            document.getElementById('end-date').value = today;
+            calculateDuration();
+
+            document.getElementById('receipt-container').classList.add('hidden');
+            document.getElementById('form-container').classList.remove('hidden');
+        }
+
+        function copyReferenceId() {
+            if (!lastGeneratedRefId) return;
+            const tempInput = document.createElement('input');
+            tempInput.value = lastGeneratedRefId;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Copied Reference ID (${lastGeneratedRefId}) to clipboard.`, "info");
+        }
+
+        // --- Render Submission History ---
+        function renderHistory() {
+            const emptyState = document.getElementById('history-empty-state');
+            const listContainer = document.getElementById('history-list-container');
+
+            if (submissionHistory.length === 0) {
+                emptyState.classList.remove('hidden');
+                listContainer.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            listContainer.classList.remove('hidden');
+
+            listContainer.innerHTML = submissionHistory.map(item => `
+                <div class="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                ${item.refId}
+                            </span>
+                            <span class="text-sm font-semibold text-slate-900">${item.leaveType}</span>
+                            <span class="text-xs text-slate-400">• ${item.timestamp}</span>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            Duration: <strong>${formatDisplayDate(item.startDate)}</strong> to <strong>${formatDisplayDate(item.endDate)}</strong> (${item.duration} ${item.duration === 1 ? 'Day' : 'Days'})
+                        </p>
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="paperclip" class="w-3.5 h-3.5 text-slate-400"></i>
+                            ${item.fileName} (${item.fileSize})
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3 self-start sm:self-center">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                            Submitted
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
